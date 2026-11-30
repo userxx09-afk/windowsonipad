@@ -1,0 +1,124 @@
+//
+// Copyright © 2026 WinPad contributors. All rights reserved.
+// Based on UTM, Copyright © 2021 osy.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+import Foundation
+
+/// One-tap Windows 11 (ARM64) setup tuned for iPad.
+///
+/// Rather than building a configuration by hand, this fills in the regular
+/// wizard state with the choices a Windows 11 install on iPad needs and lets
+/// `VMWizardState.generateQemuConfig()` do the rest. That keeps the quick
+/// setup in step with whatever the full wizard produces for Windows (NVMe
+/// boot disk on ARM64, UEFI, TPM 2.0 with Secure Boot keys, local-time RTC,
+/// GL display and the guest tools CD).
+enum WindowsQuickSetup {
+    static let defaultName = "Windows 11"
+    /// Windows 11 needs 64 GB; the disk is a sparse QCOW2 so it only uses what Windows writes.
+    static let storageSizeGib = 64
+    /// Windows 11 refuses to install below 4 GB without the guest tools' unattend file.
+    static let minimumMemoryMib = 4096
+    /// Free space needed before setup: the sparse disk grows to about 25 GB after install.
+    static let recommendedFreeSpaceBytes: Int64 = 32 * 1_073_741_824
+
+    /// Memory for the guest, from the device's RAM and the app's actual memory limit.
+    ///
+    /// - Parameters:
+    ///   - physicalMemory: Bytes of RAM in the device.
+    ///   - availableMemory: Bytes this process may still allocate (`os_proc_available_memory()`),
+    ///     or 0 when unknown. Free signing accounts don't get the increased-memory-limit
+    ///     entitlement, so this can be much lower than the physical RAM.
+    /// - Returns: Guest memory in MiB, a multiple of 512.
+    static func recommendedMemoryMib(physicalMemory: UInt64, availableMemory: UInt64) -> Int {
+        let physicalMib = Int(physicalMemory / 1_048_576)
+        let tier: Int
+        if physicalMib <= 8 * 1024 {
+            tier = 4096
+        } else if physicalMib <= 12 * 1024 {
+            tier = 6144
+        } else {
+            tier = 8192
+        }
+        guard availableMemory > 0 else {
+            return tier
+        }
+        // QEMU itself and the JIT translation cache need headroom on top of guest RAM.
+        let availableMib = Int(availableMemory / 1_048_576)
+        let capped = (availableMib * 6 / 10) / 512 * 512
+        return max(minimumMemoryMib, min(tier, capped))
+    }
+
+    /// vCPUs for the guest. Multi-threaded TCG runs one host thread per vCPU, so we
+    /// leave two cores for the UI, rendering and I/O threads.
+    static func recommendedCpuCount(activeProcessorCount: Int) -> Int {
+        max(2, min(6, activeProcessorCount - 2))
+    }
+
+    /// Whether the process can allocate enough memory for a usable Windows guest.
+    static func hasEnoughMemory(availableMemory: UInt64) -> Bool {
+        guard availableMemory > 0 else {
+            return true // unknown, let the VM settings warning handle it
+        }
+        return Int(availableMemory / 1_048_576) * 6 / 10 >= minimumMemoryMib
+    }
+
+    /// Fill a wizard state with the Windows 11 on ARM preset.
+    @MainActor
+    static func configure(_ state: VMWizardState, bootImageURL: URL, name: String = defaultName,
+                          physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory,
+                          availableMemory: UInt64 = currentAvailableMemory(),
+                          activeProcessorCount: Int = ProcessInfo.processInfo.activeProcessorCount) {
+        state.useVirtualization = false
+        state.operatingSystem = .Windows
+        state.legacyHardware = false
+        state.systemArchitecture = .aarch64
+        state.systemTarget = QEMUTarget_aarch64.virt
+        state.setWindows10OrHigher(true)
+        state.bootDevice = .cd
+        state.bootImageURL = bootImageURL
+        state.systemMemoryMib = recommendedMemoryMib(physicalMemory: physicalMemory, availableMemory: availableMemory)
+        state.systemCpuCount = recommendedCpuCount(activeProcessorCount: activeProcessorCount)
+        state.storageSizeGib = storageSizeGib
+        state.isDisplayEnabled = true
+        state.name = name
+    }
+
+    /// Bytes this process may still allocate, or 0 where the platform can't tell.
+    static func currentAvailableMemory() -> UInt64 {
+        #if os(iOS) || os(visionOS)
+        return UInt64(os_proc_available_memory())
+        #else
+        return 0
+        #endif
+    }
+
+    /// Free space on the volume that holds the VM library, or nil if unknown.
+    static func availableStorageBytes(at url: URL) -> Int64? {
+        let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return values?.volumeAvailableCapacityForImportantUsage
+    }
+
+    /// Windows images that are clearly not for ARM64. Insider and retail ARM images
+    /// are named with "ARM64" or "arm64"; x64 images would boot only under slow x86
+    /// emulation, which is not usable on iPad.
+    static func looksLikeX64Image(_ url: URL) -> Bool {
+        let name = url.lastPathComponent.lowercased()
+        guard !name.contains("arm64") && !name.contains("aarch64") else {
+            return false
+        }
+        return name.contains("x64") || name.contains("amd64") || name.contains("x86")
+    }
+}
