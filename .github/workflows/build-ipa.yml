@@ -38,10 +38,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # UTM's main branch uses the newest iOS SDK APIs, so pick the newest
+      # Xcode on the runner rather than the image's default.
       - name: Select Xcode
         run: |
-          [[ "$(xcode-select -p)" == /Applications/Xcode.app* ]] || sudo xcode-select -s /Applications/Xcode.app
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|_rc' | sort -V | tail -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
           xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
 
       - name: Restore QEMU dependencies
         id: cache-sysroot
