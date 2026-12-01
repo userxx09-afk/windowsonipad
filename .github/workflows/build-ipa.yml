@@ -33,13 +33,14 @@ env:
 
 jobs:
   ipa:
-    runs-on: macos-26
+    # GitHub's runner images are now one per major Xcode; UTM's main needs
+    # the Xcode 27 SDK, which the macos-26 image doesn't have.
+    runs-on: xcode-27
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
-      # UTM's main branch uses the newest iOS SDK APIs, so pick the newest
-      # Xcode on the runner rather than the image's default.
+      # Pick the newest stable Xcode on the image in case it has several.
       - name: Select Xcode
         run: |
           ls -d /Applications/Xcode*.app
