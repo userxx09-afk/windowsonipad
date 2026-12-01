@@ -43,6 +43,15 @@ struct WindowsQuickSetupView: View {
         WindowsQuickSetup.hasEnoughMemory(availableMemory: WindowsQuickSetup.currentAvailableMemory())
     }
 
+    /// Shown under the memory row so testers can report the real numbers.
+    var memoryDetail: String {
+        let gib = 1_073_741_824.0
+        let available = Double(WindowsQuickSetup.currentAvailableMemory()) / gib
+        let physical = Double(ProcessInfo.processInfo.physicalMemory) / gib
+        let guest = Double(WindowsQuickSetup.recommendedMemoryMib(physicalMemory: ProcessInfo.processInfo.physicalMemory, availableMemory: WindowsQuickSetup.currentAvailableMemory())) / 1024
+        return String(format: NSLocalizedString("Available to WinPad: %.1f GB of %.0f GB. Windows will get %.0f GB.", comment: "WindowsQuickSetupView"), available, physical, guest)
+    }
+
     var hasEnoughStorage: Bool {
         guard let free = WindowsQuickSetup.availableStorageBytes(at: UTMData.defaultStorageUrl) else {
             return true
@@ -64,7 +73,8 @@ struct WindowsQuickSetupView: View {
                     }
                     StatusRow(ok: hasEnoughMemory,
                               okText: "Enough memory for Windows",
-                              problemText: "This app can't get enough memory. Sign it with a paid developer account so the increased memory limit applies.")
+                              problemText: "WinPad may not get enough memory for Windows. You can still try; if Windows closes unexpectedly, re-sign WinPad with a paid developer account so the increased memory limit applies.",
+                              detail: memoryDetail)
                     StatusRow(ok: hasEnoughStorage,
                               okText: "Enough free storage",
                               problemText: "Free up at least 32 GB on this iPad before installing Windows.")
@@ -174,10 +184,16 @@ private struct StatusRow: View {
     let ok: Bool
     let okText: LocalizedStringKey
     let problemText: LocalizedStringKey
+    var detail: String? = nil
 
     var body: some View {
         Label {
-            Text(ok ? okText : problemText)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(ok ? okText : problemText)
+                if let detail {
+                    Text(detail).font(.caption).foregroundColor(.secondary)
+                }
+            }
         } icon: {
             Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundColor(ok ? .green : .orange)
