@@ -11,7 +11,7 @@ name: Build WinPad IPA
 
 on:
   push:
-    branches: [main]
+    branches: [main, windows-quick-setup]
     paths-ignore: ['**.md', 'LICENSE', 'NOTICE']
   pull_request:
   workflow_dispatch:      # trigger by hand from the Actions tab
@@ -26,6 +26,9 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: write         # lets the build publish the "latest" download
 
 env:
   PLATFORM: ios
@@ -88,13 +91,31 @@ jobs:
           mkdir -p dist pkg
           ./scripts/package.sh ipa WinPad.xcarchive pkg
           cp pkg/*.ipa dist/WinPad-${{ github.run_number }}.ipa
+          cp pkg/*.ipa dist/WinPad.ipa
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: winpad-ipa
-          path: dist/*.ipa
+          path: dist/WinPad-*.ipa
           retention-days: 30
+
+      # Every push publishes the IPA at a fixed link that opens straight in
+      # Safari or SideStore on the iPad, no GitHub login or zip needed:
+      # https://github.com/<owner>/<repo>/releases/download/latest/WinPad.ipa
+      - name: Publish latest download
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          target_commitish: ${{ github.sha }}
+          name: WinPad (latest build)
+          body: |
+            Latest WinPad build from `${{ github.ref_name }}` (${{ github.sha }}).
+            Install WinPad.ipa with SideStore, AltStore or Sideloadly, then enable JIT (e.g. StikDebug) before launching.
+            Windows is not included: bring your own Windows 11 ARM64 ISO. Built on UTM (Apache-2.0).
+          files: dist/WinPad.ipa
+          make_latest: true
 
       # Publishing a release attaches the IPA at a stable URL you can open
       # in SideStore/AltStore on the iPad.
@@ -102,4 +123,4 @@ jobs:
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.ipa
+          files: dist/WinPad-*.ipa
