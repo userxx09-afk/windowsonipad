@@ -44,7 +44,7 @@ struct ContentView: View {
         #if os(macOS) || os(visionOS)
         .frame(minWidth: 800, idealWidth: 1200, minHeight: 600, idealHeight: 800)
         #endif
-        .disabled(data.busy && !data.showNewVMSheet && !data.showSettingsModal)
+        .disabled(data.busy && !data.showNewVMSheet && !data.showWindowsQuickSetup && !data.showSettingsModal)
         .sheet(isPresented: $releaseHelper.isReleaseNotesShown, onDismiss: {
             releaseHelper.closeReleaseNotes()
             if #available(iOS 17, macOS 14, *) {

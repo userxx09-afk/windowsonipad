@@ -85,15 +85,14 @@ fileprivate struct Title: View {
 }
 
 /// The main action of this app: one tap from an ISO to a running Windows installer.
+/// Presented through the VM list's single sheet (like the wizard): a second sheet hosted
+/// here, with its own file picker, crashed on iPadOS 27 when choosing the ISO.
 fileprivate struct WindowsRow: View {
-    @State private var isSetupPresented = false
+    @EnvironmentObject private var data: UTMData
 
     var body: some View {
         TileButton(Label(String.setupWindows, systemImage: "pc"), width: nil, height: 80, compact: true) {
-            isSetupPresented = true
-        }
-        .sheet(isPresented: $isSetupPresented) {
-            WindowsQuickSetupView()
+            data.showWindowsQuickSetup = true
         }
     }
 }
