@@ -24,6 +24,20 @@ from Microsoft.
   and iPadOS will not give it the increased memory limit. A paid developer
   account ($99/year) removes both limits.
 
+## Get the app without a Mac (GitHub Actions)
+
+Every push to `main` builds an unsigned `WinPad.ipa` on GitHub's macOS
+runners (`.github/workflows/build-ipa.yml`). The first build takes 1-2 hours
+because it compiles QEMU; after that it is cached and takes about 20 minutes.
+
+1. Open the repo's **Actions** tab, pick the latest green *Build WinPad IPA*
+   run, and download the `winpad-ipa` artifact (or publish a GitHub release
+   to get the IPA attached at a stable link).
+2. On the iPad, install it with SideStore or AltStore. They re-sign it with
+   your Apple ID.
+3. Turn on JIT for WinPad with StikDebug (or SideStore/AltStore's JIT option)
+   each time you launch it.
+
 ## Build and install from your Mac
 
 1. Clone this repository on the Mac.

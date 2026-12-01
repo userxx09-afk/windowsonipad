@@ -1,9 +1,7 @@
 name: Issues
+# WinPad: upstream UTM's issue cooldown bot; manual only here.
 on:
-  issue_comment:
-    types: [created]
-  issues:
-    types: [opened]
+  workflow_dispatch:
 jobs:
   cooldown:
     name: Cooldown
