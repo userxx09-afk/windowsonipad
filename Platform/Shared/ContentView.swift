@@ -123,7 +123,7 @@ struct ContentView: View {
 
                     // ignore error when we are running on a HV only build
                     if !UTMCapabilities.current.contains(.hasHypervisorSupport) {
-                        throw NSLocalizedString("Your version of iOS does not support running VMs while unmodified. You must either run UTM while jailbroken or with a remote debugger attached. See https://getutm.app/install/ for more details.", comment: "ContentView")
+                        throw NSLocalizedString("Fast mode (JIT) is off, so Windows can't run. Close WinPad completely, then launch it from StikDebug with LocalDevVPN turned on. iPadOS only allows JIT for apps started that way.", comment: "ContentView")
                     }
                 }
             }
