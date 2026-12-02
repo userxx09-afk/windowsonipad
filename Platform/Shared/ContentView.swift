@@ -27,7 +27,7 @@ let productName = "UTM SE"
 #elseif WITH_REMOTE && !os(visionOS)
 let productName = "UTM Remote"
 #else
-let productName = "UTM"
+let productName = "WinPad"
 #endif
 
 struct ContentView: View {
@@ -44,7 +44,7 @@ struct ContentView: View {
         #if os(macOS) || os(visionOS)
         .frame(minWidth: 800, idealWidth: 1200, minHeight: 600, idealHeight: 800)
         #endif
-        .disabled(data.busy && !data.showNewVMSheet && !data.showSettingsModal)
+        .disabled(data.busy && !data.showNewVMSheet && !data.showWindowsQuickSetup && !data.showSettingsModal)
         .sheet(isPresented: $releaseHelper.isReleaseNotesShown, onDismiss: {
             releaseHelper.closeReleaseNotes()
             if #available(iOS 17, macOS 14, *) {
@@ -123,7 +123,7 @@ struct ContentView: View {
 
                     // ignore error when we are running on a HV only build
                     if !UTMCapabilities.current.contains(.hasHypervisorSupport) {
-                        throw NSLocalizedString("Your version of iOS does not support running VMs while unmodified. You must either run UTM while jailbroken or with a remote debugger attached. See https://getutm.app/install/ for more details.", comment: "ContentView")
+                        throw NSLocalizedString("Fast mode (JIT) is off, so Windows can't run. Close WinPad completely, then launch it from StikDebug with LocalDevVPN turned on. iPadOS only allows JIT for apps started that way.", comment: "ContentView")
                     }
                 }
             }

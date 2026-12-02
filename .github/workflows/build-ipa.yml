@@ -1,0 +1,126 @@
+name: Build WinPad IPA
+
+# Produces an unsigned WinPad.ipa as a downloadable artifact, ready to
+# sideload with SideStore or AltStore (they re-sign it with your Apple ID).
+# Same shape as the tapper-iptv APK build: runs on push to main, on pull
+# requests, by hand from the Actions tab, and attaches the IPA to releases.
+#
+# The QEMU/SPICE dependencies ("sysroot") take 1-2 hours to build the first
+# time; after that they come from the Actions cache and a build takes about
+# 15-20 minutes.
+
+on:
+  push:
+    branches: [main, windows-quick-setup]
+    paths-ignore: ['**.md', 'LICENSE', 'NOTICE']
+  pull_request:
+  workflow_dispatch:      # trigger by hand from the Actions tab
+    inputs:
+      rebuild_sysroot:
+        description: 'Force rebuild of the QEMU dependencies?'
+        required: true
+        default: 'false'
+  release:
+    types: [created]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: write         # lets the build publish the "latest" download
+
+env:
+  PLATFORM: ios
+  ARCH: arm64
+
+jobs:
+  ipa:
+    # GitHub's runner images are now one per major Xcode; UTM's main needs
+    # the Xcode 27 SDK, which the macos-26 image doesn't have.
+    runs-on: xcode-27
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pick the newest stable Xcode on the image in case it has several.
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|_rc' | sort -V | tail -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
+      - name: Restore QEMU dependencies
+        id: cache-sysroot
+        uses: actions/cache/restore@v4
+        with:
+          path: ./sysroot-ios-arm64
+          key: ios-arm64-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
+
+      - name: Install build tools
+        run: |
+          echo "/usr/local/opt/bison/bin:/opt/homebrew/opt/bison/bin" >> $GITHUB_PATH
+          brew install ldid
+          if [ "${{ steps.cache-sysroot.outputs.cache-hit }}" != "true" ] || [ "${{ github.event.inputs.rebuild_sysroot }}" == "true" ]; then
+            brew uninstall cmake || true
+            brew install bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake
+            brew install llvm spirv-llvm-translator spirv-tools libxcb libxrandr
+            pip3 install --break-system-packages --user six pyparsing pyyaml setuptools distlib mako
+            rm -f /usr/local/lib/pkgconfig/*.pc
+          fi
+
+      - name: Build QEMU dependencies
+        if: steps.cache-sysroot.outputs.cache-hit != 'true' || github.event.inputs.rebuild_sysroot == 'true'
+        run: ./scripts/build_dependencies.sh -p $PLATFORM -a $ARCH
+
+      - name: Save QEMU dependencies
+        if: steps.cache-sysroot.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ./sysroot-ios-arm64
+          key: ${{ steps.cache-sysroot.outputs.cache-primary-key }}
+          upload-chunk-size: 1048576
+
+      - name: Build app
+        run: ./scripts/build_utm.sh -k iphoneos -s iOS -a $ARCH -o WinPad
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p dist pkg
+          ./scripts/package.sh ipa WinPad.xcarchive pkg
+          cp pkg/*.ipa dist/WinPad-${{ github.run_number }}.ipa
+          cp pkg/*.ipa dist/WinPad.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: winpad-ipa
+          path: dist/WinPad-*.ipa
+          retention-days: 30
+
+      # Every push publishes the IPA at a fixed link that opens straight in
+      # Safari or SideStore on the iPad, no GitHub login or zip needed:
+      # https://github.com/<owner>/<repo>/releases/download/latest/WinPad.ipa
+      - name: Publish latest download
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          target_commitish: ${{ github.sha }}
+          name: WinPad (latest build)
+          body: |
+            Latest WinPad build from `${{ github.ref_name }}` (${{ github.sha }}).
+            Install WinPad.ipa with SideStore, AltStore or Sideloadly, then enable JIT (e.g. StikDebug) before launching.
+            Windows is not included: bring your own Windows 11 ARM64 ISO. Built on UTM (Apache-2.0).
+          files: dist/WinPad.ipa
+          make_latest: true
+
+      # Publishing a release attaches the IPA at a stable URL you can open
+      # in SideStore/AltStore on the iPad.
+      - name: Attach to release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/WinPad-*.ipa

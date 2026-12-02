@@ -87,7 +87,7 @@ struct VMWizardStartView: View {
                 Text("Custom")
             } footer: {
                 if !isEmulationSupported && !isVirtualizationSupported {
-                    Text("Your version of iOS does not support running VMs while unmodified. You must either run UTM while jailbroken or with a remote debugger attached. See https://getutm.app/install/ for more details.")
+                    Text("Fast mode (JIT) is off, so Windows can't run. Close WinPad completely, then launch it from StikDebug with LocalDevVPN turned on. iPadOS only allows JIT for apps started that way.")
                 } else if !isVirtualizationSupported {
                     Text("Virtualization is not supported on your system.")
                 } else if !isEmulationSupported {
