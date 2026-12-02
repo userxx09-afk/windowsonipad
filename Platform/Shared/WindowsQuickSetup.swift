@@ -102,6 +102,7 @@ enum WindowsQuickSetup {
     /// path can leave the guest on a black screen or stop QEMU at launch, so use
     /// the plain framebuffer instead. The debug log is on so a failed start can be
     /// diagnosed from VM settings.
+    @MainActor
     static func tune(_ config: UTMQemuConfiguration) {
         #if os(iOS) || os(visionOS)
         if !config.displays.isEmpty, config.system.architecture == .aarch64 {
