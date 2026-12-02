@@ -154,6 +154,7 @@ struct WindowsQuickSetupView: View {
                 guard let config = try state.generateConfig() as? UTMQemuConfiguration else {
                     throw NSLocalizedString("Invalid configuration type.", comment: "WindowsQuickSetupView")
                 }
+                WindowsQuickSetup.tune(config)
                 return config
             }
             let vm = try await data.create(config: config)

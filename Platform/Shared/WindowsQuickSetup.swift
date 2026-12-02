@@ -96,6 +96,21 @@ enum WindowsQuickSetup {
         state.name = name
     }
 
+    /// Adjustments applied to the generated configuration.
+    ///
+    /// The wizard gives Windows a GL display (`virtio-ramfb-gl`). On iPad the GL
+    /// path can leave the guest on a black screen or stop QEMU at launch, so use
+    /// the plain framebuffer instead. The debug log is on so a failed start can be
+    /// diagnosed from VM settings.
+    static func tune(_ config: UTMQemuConfiguration) {
+        #if os(iOS) || os(visionOS)
+        if !config.displays.isEmpty, config.system.architecture == .aarch64 {
+            config.displays[0].hardware = QEMUDisplayDevice_aarch64.virtio_ramfb
+        }
+        #endif
+        config.qemu.hasDebugLog = true
+    }
+
     /// Bytes this process may still allocate, or 0 where the platform can't tell.
     static func currentAvailableMemory() -> UInt64 {
         #if os(iOS) || os(visionOS)
