@@ -100,13 +100,23 @@ enum WindowsQuickSetup {
     ///
     /// The wizard gives Windows a GL display (`virtio-ramfb-gl`). On iPad the GL
     /// path can leave the guest on a black screen or stop QEMU at launch, so use
-    /// the plain framebuffer instead. The debug log is on so a failed start can be
+    /// the plain framebuffer instead. The installer ISO is copied into the VM.
+    /// The debug log is on so a failed start can be
     /// diagnosed from VM settings.
     @MainActor
     static func tune(_ config: UTMQemuConfiguration) {
         #if os(iOS) || os(visionOS)
         if !config.displays.isEmpty, config.system.architecture == .aarch64 {
             config.displays[0].hardware = QEMUDisplayDevice_aarch64.virtio_ramfb
+        }
+        // Copy the installer ISO into the VM instead of linking to it. On iPad the
+        // bookmark to a file picked from Files often fails to resolve when QEMU
+        // starts (the same problem as the TPM data file), and the CD drive then
+        // comes up empty, dropping the firmware into the UEFI shell.
+        for i in config.drives.indices where config.drives[i].imageType == .cd && config.drives[i].isExternal && config.drives[i].imageURL != nil {
+            config.drives[i].isExternal = false
+            config.drives[i].isRawImage = true
+            config.drives[i].isReadOnly = true
         }
         #endif
         config.qemu.hasDebugLog = true
