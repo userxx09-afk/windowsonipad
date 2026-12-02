@@ -73,7 +73,7 @@ struct WindowsQuickSetupView: View {
                     }
                     StatusRow(ok: hasEnoughMemory,
                               okText: "Enough memory for Windows",
-                              problemText: "WinPad may not get enough memory for Windows. You can still try; if Windows closes unexpectedly, re-sign WinPad with a paid developer account so the increased memory limit applies.",
+                              problemText: "iPadOS is limiting WinPad's memory, so Windows will get only 2 GB and run slowly. Sideloadly doesn't apply the increased memory limit. Install WinPad with Impactor instead to unlock it.",
                               detail: memoryDetail)
                     StatusRow(ok: hasEnoughStorage,
                               okText: "Enough free storage",

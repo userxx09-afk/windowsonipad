@@ -31,6 +31,10 @@ enum WindowsQuickSetup {
     static let storageSizeGib = 64
     /// Windows 11 refuses to install below 4 GB without the guest tools' unattend file.
     static let minimumMemoryMib = 4096
+    /// Smallest guest we will create when iPadOS caps the app's memory. Setup still
+    /// works because the guest tools' unattend file skips the 4 GB check, and a
+    /// guest that fits is better than one iPadOS kills partway through boot.
+    static let fallbackMemoryMib = 2048
     /// Free space needed before setup: the sparse disk grows to about 25 GB after install.
     static let recommendedFreeSpaceBytes: Int64 = 32 * 1_073_741_824
 
@@ -58,7 +62,7 @@ enum WindowsQuickSetup {
         // QEMU itself and the JIT translation cache need headroom on top of guest RAM.
         let availableMib = Int(availableMemory / 1_048_576)
         let capped = (availableMib * 6 / 10) / 512 * 512
-        return max(minimumMemoryMib, min(tier, capped))
+        return max(fallbackMemoryMib, min(tier, capped))
     }
 
     /// vCPUs for the guest. Multi-threaded TCG runs one host thread per vCPU, so we

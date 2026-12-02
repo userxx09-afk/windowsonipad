@@ -31,8 +31,8 @@ final class WindowsQuickSetupTests: XCTestCase {
     func testMemoryIsCappedByProcessLimit() {
         // 16 GB iPad signed without the increased memory limit: ~10 GB available
         XCTAssertEqual(WindowsQuickSetup.recommendedMemoryMib(physicalMemory: 16 * gib, availableMemory: 10 * gib), 6144)
-        // never below what Windows 11 needs
-        XCTAssertEqual(WindowsQuickSetup.recommendedMemoryMib(physicalMemory: 8 * gib, availableMemory: 3 * gib), 4096)
+        // without the entitlement, fit the guest inside the ~3 GB budget
+        XCTAssertEqual(WindowsQuickSetup.recommendedMemoryMib(physicalMemory: 8 * gib, availableMemory: 3 * gib), 2048)
         XCTAssertFalse(WindowsQuickSetup.hasEnoughMemory(availableMemory: 3 * gib))
         XCTAssertTrue(WindowsQuickSetup.hasEnoughMemory(availableMemory: 8 * gib))
     }
