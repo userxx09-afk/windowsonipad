@@ -69,6 +69,8 @@ jobs:
             brew install llvm spirv-llvm-translator spirv-tools libxcb libxrandr
             pip3 install --break-system-packages --user six pyparsing pyyaml setuptools distlib mako
             rm -f /usr/local/lib/pkgconfig/*.pc
+            # Xcode 26+ ships the Metal compiler separately; ANGLE's shaders need it.
+            xcodebuild -downloadComponent MetalToolchain
           fi
 
       - name: Build QEMU dependencies
@@ -93,11 +95,24 @@ jobs:
           cp pkg/*.ipa dist/WinPad-${{ github.run_number }}.ipa
           cp pkg/*.ipa dist/WinPad.ipa
 
+      # Impactor fails to install the full IPA ("No code signature found"),
+      # and the odd part of this app is the iOS 26 ExtensionKit helper in
+      # UTM.app/Extensions, which runs qemu-img out of process. WinPad only
+      # needs it for disk convert, resize and snapshots, so ship a copy
+      # without it for Impactor. The main IPA keeps it for SideStore/Sideloadly.
+      - name: Package IPA without the helper extension
+        run: |
+          rm -rf nohelper && mkdir nohelper
+          unzip -q dist/WinPad.ipa -d nohelper
+          rm -rf nohelper/Payload/*.app/Extensions
+          (cd nohelper && zip -qr ../dist/WinPad-NoHelper.ipa Payload -x "._*" -x ".DS_Store")
+          cp dist/WinPad-NoHelper.ipa dist/WinPad-NoHelper-${{ github.run_number }}.ipa
+
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: winpad-ipa
-          path: dist/WinPad-*.ipa
+          path: dist/WinPad-*[0-9].ipa
           retention-days: 30
 
       # Every push publishes the IPA at a fixed link that opens straight in
@@ -113,8 +128,11 @@ jobs:
           body: |
             Latest WinPad build from `${{ github.ref_name }}` (${{ github.sha }}).
             Install WinPad.ipa with SideStore, AltStore or Sideloadly, then enable JIT (e.g. StikDebug) before launching.
+            Installing with Impactor? Use WinPad-NoHelper.ipa (same app without the qemu-img helper extension, so disk convert/resize/snapshots are unavailable).
             Windows is not included: bring your own Windows 11 ARM64 ISO. Built on UTM (Apache-2.0).
-          files: dist/WinPad.ipa
+          files: |
+            dist/WinPad.ipa
+            dist/WinPad-NoHelper.ipa
           make_latest: true
 
       # Publishing a release attaches the IPA at a stable URL you can open
@@ -123,4 +141,4 @@ jobs:
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/WinPad-*.ipa
+          files: dist/WinPad-*[0-9].ipa
