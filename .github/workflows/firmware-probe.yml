@@ -1,0 +1,39 @@
+name: firmware-probe
+on:
+  push:
+    branches: [claude/firmware-probe]
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Install QEMU
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update -q && sudo apt-get install -y -q qemu-system-arm qemu-utils; else brew install qemu; fi
+          qemu-system-aarch64 --version
+      - name: Get WinPad firmware
+        run: |
+          curl -sSL -o WinPad.ipa https://github.com/userxx09-afk/windowsonipad/releases/download/latest/WinPad.ipa
+          unzip -q -o WinPad.ipa 'Payload/UTM.app/qemu/edk2-aarch64-secure-code.fd' 'Payload/UTM.app/qemu/edk2-arm-secure-vars.fd'
+          cp Payload/UTM.app/qemu/edk2-aarch64-secure-code.fd code.fd
+          cp Payload/UTM.app/qemu/edk2-arm-secure-vars.fd vars.fd
+          truncate -s 64M vars.fd 2>/dev/null || mkfile -n 64m pad && true
+          python3 -c "f=open('vars.fd','r+b');f.truncate(64*1024*1024)"
+      - name: Boot firmware
+        run: |
+          run() {
+            tag=$1; mem=$2; extra=$3
+            cp vars.fd v-$tag.fd
+            (qemu-system-aarch64 -nodefaults -display none -device ramfb -cpu cortex-a76 -smp 6 \
+              -machine virt,virtualization=on,gic-version=3 -accel tcg,tb-size=256,split-wx=on $extra \
+              -drive if=pflash,format=raw,unit=0,file=code.fd,readonly=on -drive if=pflash,format=raw,unit=1,file=v-$tag.fd \
+              -m $mem -serial file:serial-$tag.log </dev/null & echo $! > pid-$tag) 
+          }
+          run m8g 8192 ""
+          run m3g 3072 ""
+          run m8g1 8192 "-smp 1"
+          sleep 150
+          for t in m8g m3g m8g1; do kill $(cat pid-$t) 2>/dev/null; echo "===== $t"; tr -d '\033' < serial-$t.log | tail -c 600; echo; grep -a -o "Synchronous Exception at 0x[0-9A-Fa-f]*" serial-$t.log | head -3; done
