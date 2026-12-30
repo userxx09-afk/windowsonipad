@@ -35,43 +35,45 @@ env:
   ARCH: arm64
 
 jobs:
-  ipa:
-    # GitHub's runner images are now one per major Xcode; UTM's main needs
-    # the Xcode 27 SDK, which the macos-26 image doesn't have.
-    runs-on: xcode-27
+  # QEMU and its dependencies are built with Xcode 26.6, the toolchain that
+  # built the sysroot of the 2 December build, which reached the firmware on
+  # the iPad. The same sources built with Xcode 27.3 RC crash in the guest
+  # firmware about 50 ms after start ("Synchronous Exception").
+  sysroot:
+    runs-on: macos-26
     timeout-minutes: 360
+    outputs:
+      key: ${{ steps.key.outputs.key }}
     steps:
       - uses: actions/checkout@v4
 
-      # Pick the newest stable Xcode on the image in case it has several.
-      - name: Select Xcode
+      - name: Select Xcode 26.6
         run: |
-          ls -d /Applications/Xcode*.app
-          XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|_rc' | sort -V | tail -1)
-          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          sudo xcode-select -s /Applications/Xcode_26.6.app
           xcodebuild -version
-          xcodebuild -showsdks | grep -i iphoneos
 
-      - name: Restore QEMU dependencies
+      - name: Cache key
+        id: key
+        run: echo "key=ios-arm64-xcode26.6-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}" >> $GITHUB_OUTPUT
+
+      - name: Look for QEMU dependencies
         id: cache-sysroot
         uses: actions/cache/restore@v4
         with:
           path: ./sysroot-ios-arm64
-          key: ios-arm64-${{ hashFiles('scripts/build_dependencies.sh', 'scripts/fixup.sh') }}-${{ hashFiles('patches/**') }}
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
 
       - name: Install build tools
+        if: steps.cache-sysroot.outputs.cache-hit != 'true' || github.event.inputs.rebuild_sysroot == 'true'
         run: |
           echo "/usr/local/opt/bison/bin:/opt/homebrew/opt/bison/bin" >> $GITHUB_PATH
-          brew install ldid
-          if [ "${{ steps.cache-sysroot.outputs.cache-hit }}" != "true" ] || [ "${{ github.event.inputs.rebuild_sysroot }}" == "true" ]; then
-            brew uninstall cmake || true
-            brew install bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake
-            brew install llvm spirv-llvm-translator spirv-tools libxcb libxrandr
-            pip3 install --break-system-packages --user six pyparsing pyyaml setuptools distlib mako
-            rm -f /usr/local/lib/pkgconfig/*.pc
-          fi
-          # Xcode 26+ ships the Metal compiler separately; ANGLE's and the app's shaders need it.
-          xcodebuild -downloadComponent MetalToolchain
+          brew uninstall cmake || true
+          brew install bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake
+          brew install llvm spirv-llvm-translator spirv-tools libxcb libxrandr
+          pip3 install --break-system-packages --user six pyparsing pyyaml setuptools distlib mako
+          rm -f /usr/local/lib/pkgconfig/*.pc
+          xcodebuild -downloadComponent MetalToolchain || true
 
       - name: Build QEMU dependencies
         if: steps.cache-sysroot.outputs.cache-hit != 'true' || github.event.inputs.rebuild_sysroot == 'true'
@@ -82,8 +84,39 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ./sysroot-ios-arm64
-          key: ${{ steps.cache-sysroot.outputs.cache-primary-key }}
+          key: ${{ steps.key.outputs.key }}
           upload-chunk-size: 1048576
+
+  ipa:
+    needs: sysroot
+    # GitHub's runner images are now one per major Xcode; UTM's main needs
+    # the Xcode 27 SDK, which the macos-26 image doesn't have.
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      # Newest stable Xcode on the image; never a release candidate or beta.
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|_rc|release_candidate' | sort -V | tail -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
+      - name: Restore QEMU dependencies
+        uses: actions/cache/restore@v4
+        with:
+          path: ./sysroot-ios-arm64
+          key: ${{ needs.sysroot.outputs.key }}
+          fail-on-cache-miss: true
+
+      - name: Install build tools
+        run: |
+          brew install ldid
+          # Xcode 26+ ships the Metal compiler separately; the app's shaders need it.
+          xcodebuild -downloadComponent MetalToolchain
 
       - name: Build app
         run: ./scripts/build_utm.sh -k iphoneos -s iOS -a $ARCH -o WinPad
