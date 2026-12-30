@@ -446,6 +446,16 @@ import Virtualization // for getting network interfaces
     }
 
     @QEMUArgumentBuilder private var serialArguments: [QEMUArgument] {
+        #if os(iOS) || os(visionOS)
+        // With the debug log on, send the firmware console of an ARM64 VM with no serial
+        // port to QEMU's standard output, which the debug log records.
+        if qemu.hasDebugLog && serials.isEmpty && system.architecture == .aarch64 && system.target.rawValue.hasPrefix("virt") {
+            f("-chardev")
+            f("stdio,id=winpadfw,signal=off")
+            f("-serial")
+            f("chardev:winpadfw")
+        }
+        #endif
         for i in serials.indices {
             f("-chardev")
             switch serials[i].mode {

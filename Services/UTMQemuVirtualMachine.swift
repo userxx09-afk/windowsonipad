@@ -503,6 +503,12 @@ extension UTMQemuVirtualMachine {
         
         // continue VM boot
         try await monitor.continueBoot()
+
+        #if os(iOS) || os(visionOS)
+        if hasDebugLog {
+            startGuestProbe(monitor: monitor, logging: system.logging)
+        }
+        #endif
         
         // delete saved suspend state
         if isSuspended {
@@ -535,6 +541,30 @@ extension UTMQemuVirtualMachine {
         }
     }
     
+    #if os(iOS) || os(visionOS)
+    /// Writes the guest's JIT statistics and vCPU registers to the debug log for the first
+    /// ten minutes, so a VM that never draws its display shows whether its CPUs are running.
+    private func startGuestProbe(monitor: QEMUMonitor, logging: QEMULogging?) {
+        Task.detached { [weak monitor, weak logging] in
+            let delays: [UInt64] = [15, 45, 60, 60, 60, 60, 60, 60, 60, 60]
+            for (index, delay) in delays.enumerated() {
+                try? await Task.sleep(nanoseconds: delay * NSEC_PER_SEC)
+                guard let monitor, monitor.isConnected else {
+                    return
+                }
+                for command in ["info jit", "info registers -a"] {
+                    let output: String = await withCheckedContinuation { continuation in
+                        monitor.qmpHmpCommand(command) { result, error in
+                            continuation.resume(returning: result ?? error?.localizedDescription ?? "")
+                        }
+                    }
+                    logging?.writeLine("WinPad probe \(index + 1) [\(command)]:\n\(output)")
+                }
+            }
+        }
+    }
+    #endif
+
     func start(options: UTMVirtualMachineStartOptions = []) async throws {
         try await start(options: options, environment: [:])
     }
