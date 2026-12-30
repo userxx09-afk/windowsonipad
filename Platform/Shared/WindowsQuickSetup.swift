@@ -143,6 +143,86 @@ enum WindowsQuickSetup {
         config.qemu.hasDebugLog = true
     }
 
+    // MARK: - One-tap launch
+
+    /// Whether a configuration looks like a Windows 11 on ARM VM from the wizard or quick setup.
+    @MainActor
+    static func isWindowsVM(_ config: UTMQemuConfiguration) -> Bool {
+        config.system.architecture == .aarch64 &&
+        config.system.target.rawValue.hasPrefix("virt") &&
+        config.qemu.hasUefiBoot &&
+        config.qemu.hasTPMDevice
+    }
+
+    /// Brings a Windows VM made by an older WinPad up to the current iPad settings.
+    /// - Returns: Whether anything changed, in which case the VM should be saved.
+    @MainActor
+    static func repair(_ config: UTMQemuConfiguration) -> Bool {
+        guard isWindowsVM(config) else {
+            return false
+        }
+        var changed = false
+        if !config.qemu.hasHypervisor {
+            let cpu = config.system.cpu.rawValue
+            if cpu == config.system.architecture.cpuType.default.rawValue || cpu == QEMUCPU_aarch64.cortex_a72.rawValue {
+                config.system.cpu = QEMUCPU_aarch64.cortex_a76
+                changed = true
+            }
+        }
+        #if os(iOS) || os(visionOS)
+        if config.system.jitCacheSize == 0 || config.system.jitCacheSize > jitCacheSizeMib {
+            config.system.jitCacheSize = jitCacheSizeMib
+            changed = true
+        }
+        if let display = config.displays.first, display.hardware.rawValue.hasSuffix("-gl") {
+            config.displays[0].hardware = QEMUDisplayDevice_aarch64.virtio_ramfb
+            changed = true
+        }
+        #endif
+        if !config.qemu.hasDebugLog {
+            config.qemu.hasDebugLog = true
+            changed = true
+        }
+        return changed
+    }
+
+    /// Whether WinPad starts its Windows VM by itself when it opens with JIT on.
+    static var isAutostartEnabled: Bool {
+        UserDefaults.standard.object(forKey: "WinPadAutostart") as? Bool ?? true
+    }
+
+    #if os(iOS) || os(visionOS)
+    private static let stikDebugHandOffKey = "WinPadStikDebugHandOff"
+
+    /// A StikDebug link that relaunches this app with JIT, using StikDebug's script for UTM.
+    ///
+    /// StikDebug picks that script by itself only for an app named "UTM", so the link names it.
+    static var stikDebugJITURL: URL? {
+        guard let bundleID = Bundle.main.bundleIdentifier else {
+            return nil
+        }
+        var components = URLComponents()
+        components.scheme = "stikdebug"
+        components.host = "enable-jit"
+        components.queryItems = [
+            URLQueryItem(name: "bundle-id", value: bundleID),
+            URLQueryItem(name: "script-name", value: "legacy.js"),
+        ]
+        return components.url
+    }
+
+    /// Whether to hand off to StikDebug now. Not again within two minutes of the last
+    /// hand-off, so a StikDebug that can't enable JIT doesn't bounce between the two apps.
+    static func shouldHandOffToStikDebug(now: Date = Date()) -> Bool {
+        let last = UserDefaults.standard.double(forKey: stikDebugHandOffKey)
+        return now.timeIntervalSince1970 - last > 120
+    }
+
+    static func recordStikDebugHandOff(now: Date = Date()) {
+        UserDefaults.standard.set(now.timeIntervalSince1970, forKey: stikDebugHandOffKey)
+    }
+    #endif
+
     /// Bytes this process may still allocate, or 0 where the platform can't tell.
     static func currentAvailableMemory() -> UInt64 {
         #if os(iOS) || os(visionOS)

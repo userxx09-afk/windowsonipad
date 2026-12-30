@@ -69,4 +69,29 @@ final class WindowsQuickSetupTests: XCTestCase {
         XCTAssertEqual(disk.interface, .nvme)
         XCTAssertEqual(disk.sizeMib, WindowsQuickSetup.storageSizeGib * 1024)
     }
+
+    func testRepairUpdatesOlderWindowsVMs() throws {
+        let state = VMWizardState()
+        WindowsQuickSetup.configure(state, bootImageURL: URL(fileURLWithPath: "/tmp/Win11_ARM64.iso"),
+                                    physicalMemory: 16 * gib, availableMemory: 0, activeProcessorCount: 10)
+        let config = try XCTUnwrap(try state.generateConfig() as? UTMQemuConfiguration)
+        XCTAssertTrue(WindowsQuickSetup.isWindowsVM(config))
+        config.system.cpu = QEMUCPU_aarch64.cortex_a72
+        XCTAssertTrue(WindowsQuickSetup.repair(config))
+        XCTAssertEqual(config.system.cpu.rawValue, QEMUCPU_aarch64.cortex_a76.rawValue)
+        XCTAssertTrue(config.qemu.hasDebugLog)
+        // a second pass has nothing left to change
+        XCTAssertFalse(WindowsQuickSetup.repair(config))
+    }
+
+    #if os(iOS) || os(visionOS)
+    func testStikDebugLinkNamesTheUTMScript() throws {
+        let url = try XCTUnwrap(WindowsQuickSetup.stikDebugJITURL)
+        let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        XCTAssertEqual(components.scheme, "stikdebug")
+        XCTAssertEqual(components.host, "enable-jit")
+        XCTAssertEqual(components.queryItems?.first { $0.name == "script-name" }?.value, "legacy.js")
+        XCTAssertNotNil(components.queryItems?.first { $0.name == "bundle-id" }?.value)
+    }
+    #endif
 }
