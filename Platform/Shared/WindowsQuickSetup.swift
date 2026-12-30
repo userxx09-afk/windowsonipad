@@ -123,6 +123,12 @@ enum WindowsQuickSetup {
             config.drives[i].isReadOnly = true
         }
         #endif
+        // UTM's default ARM64 CPU without a hypervisor is a Cortex-A72 (ARMv8.0),
+        // which Windows 11 24H2 and later refuse to boot on. The Cortex-A76 is
+        // ARMv8.2 and avoids the pointer-authentication cost of "max" under TCG.
+        if config.system.architecture == .aarch64 && !config.qemu.hasHypervisor {
+            config.system.cpu = QEMUCPU_aarch64.cortex_a76
+        }
         config.qemu.hasDebugLog = true
     }
 
