@@ -192,7 +192,12 @@ enum WindowsQuickSetup {
     }
 
     #if os(iOS) || os(visionOS)
-    private static let stikDebugHandOffKey = "WinPadStikDebugHandOff"
+    private static let stikDebugHandOffKey = "WinPadLastStikDebugHandOff"
+
+    /// Whether WinPad opens StikDebug by itself when it starts without JIT.
+    static var isStikDebugHandOffEnabled: Bool {
+        UserDefaults.standard.object(forKey: "WinPadStikDebugHandOff") as? Bool ?? true
+    }
 
     /// A StikDebug link that relaunches this app with JIT, using StikDebug's script for UTM.
     ///
@@ -214,6 +219,9 @@ enum WindowsQuickSetup {
     /// Whether to hand off to StikDebug now. Not again within two minutes of the last
     /// hand-off, so a StikDebug that can't enable JIT doesn't bounce between the two apps.
     static func shouldHandOffToStikDebug(now: Date = Date()) -> Bool {
+        guard isStikDebugHandOffEnabled else {
+            return false
+        }
         let last = UserDefaults.standard.double(forKey: stikDebugHandOffKey)
         return now.timeIntervalSince1970 - last > 120
     }

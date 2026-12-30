@@ -10,6 +10,34 @@
 			<key>Type</key>
 			<string>PSGroupSpecifier</string>
 			<key>Title</key>
+			<string>WinPad</string>
+			<key>FooterText</key>
+			<string>Turn these off to open WinPad without starting Windows, for example to change VM settings.</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSToggleSwitchSpecifier</string>
+			<key>Title</key>
+			<string>Start Windows when WinPad opens</string>
+			<key>Key</key>
+			<string>WinPadAutostart</string>
+			<key>DefaultValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSToggleSwitchSpecifier</string>
+			<key>Title</key>
+			<string>Open StikDebug when JIT is off</string>
+			<key>Key</key>
+			<string>WinPadStikDebugHandOff</string>
+			<key>DefaultValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
 			<string>Background</string>
 		</dict>
 		<dict>

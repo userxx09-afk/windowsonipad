@@ -506,7 +506,7 @@ extension UTMQemuVirtualMachine {
 
         #if os(iOS) || os(visionOS)
         if hasDebugLog {
-            startGuestProbe(monitor: monitor, logging: system.logging)
+            startGuestProbe(monitor: monitor, logging: system.logging, debugLogURL: await config.qemu.debugLogURL)
         }
         #endif
         
@@ -544,22 +544,33 @@ extension UTMQemuVirtualMachine {
     #if os(iOS) || os(visionOS)
     /// Writes the guest's JIT statistics and vCPU registers to the debug log for the first
     /// ten minutes, so a VM that never draws its display shows whether its CPUs are running.
-    private func startGuestProbe(monitor: QEMUMonitor, logging: QEMULogging?) {
+    /// While the VM runs, a copy of the log is kept as WinPad-debug.log at the top of the
+    /// app's folder in the Files app, so it can be shared without stopping the VM.
+    private func startGuestProbe(monitor: QEMUMonitor, logging: QEMULogging?, debugLogURL: URL?) {
         Task.detached { [weak monitor, weak logging] in
-            let delays: [UInt64] = [15, 45, 60, 60, 60, 60, 60, 60, 60, 60]
-            for (index, delay) in delays.enumerated() {
-                try? await Task.sleep(nanoseconds: delay * NSEC_PER_SEC)
+            let shareURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+                .appendingPathComponent("WinPad-debug.log")
+            var round = 0
+            while true {
+                try? await Task.sleep(nanoseconds: (round == 0 ? 15 : 60) * NSEC_PER_SEC)
                 guard let monitor, monitor.isConnected else {
                     return
                 }
-                for command in ["info jit", "info registers -a"] {
-                    let output: String = await withCheckedContinuation { continuation in
-                        monitor.qmpHmpCommand(command) { result, error in
-                            continuation.resume(returning: result ?? error?.localizedDescription ?? "")
+                if round < 10 {
+                    for command in ["info jit", "info registers -a"] {
+                        let output: String = await withCheckedContinuation { continuation in
+                            monitor.qmpHmpCommand(command) { result, error in
+                                continuation.resume(returning: result ?? error?.localizedDescription ?? "")
+                            }
                         }
+                        logging?.writeLine("WinPad probe \(round + 1) [\(command)]:\n\(output)")
                     }
-                    logging?.writeLine("WinPad probe \(index + 1) [\(command)]:\n\(output)")
                 }
+                if let debugLogURL, let shareURL {
+                    try? FileManager.default.removeItem(at: shareURL)
+                    try? FileManager.default.copyItem(at: debugLogURL, to: shareURL)
+                }
+                round += 1
             }
         }
     }
