@@ -35,6 +35,8 @@ enum WindowsQuickSetup {
     /// works because the guest tools' unattend file skips the 4 GB check, and a
     /// guest that fits is better than one iPadOS kills partway through boot.
     static let fallbackMemoryMib = 2048
+    /// JIT cache for the guest on iOS; see `tune(_:)`.
+    static let jitCacheSizeMib = 256
     /// Free space needed before setup: the sparse disk grows to about 25 GB after install.
     static let recommendedFreeSpaceBytes: Int64 = 32 * 1_073_741_824
 
@@ -129,6 +131,15 @@ enum WindowsQuickSetup {
         if config.system.architecture == .aarch64 && !config.qemu.hasHypervisor {
             config.system.cpu = QEMUCPU_aarch64.cortex_a76
         }
+        #if os(iOS) || os(visionOS)
+        // On iOS 26 and later, StikDebug's script makes the JIT cache executable one
+        // 16 KB page at a time through the debugger. The default cache is a quarter
+        // of guest RAM (2 GB for an 8 GB guest, about 131,000 debugger writes), which
+        // can hold the VM on "Display output is not active" for many minutes.
+        if config.system.jitCacheSize == 0 {
+            config.system.jitCacheSize = jitCacheSizeMib
+        }
+        #endif
         config.qemu.hasDebugLog = true
     }
 
