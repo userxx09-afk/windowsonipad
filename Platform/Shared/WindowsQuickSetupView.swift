@@ -48,11 +48,7 @@ struct WindowsQuickSetupView: View {
         let gib = 1_073_741_824.0
         let available = Double(WindowsQuickSetup.currentAvailableMemory()) / gib
         let physical = Double(ProcessInfo.processInfo.physicalMemory) / gib
-        var guestMib = WindowsQuickSetup.recommendedMemoryMib(physicalMemory: ProcessInfo.processInfo.physicalMemory, availableMemory: WindowsQuickSetup.currentAvailableMemory())
-        #if os(iOS) || os(visionOS)
-        guestMib = min(guestMib, WindowsQuickSetup.maximumMemoryMibOnIPad)
-        #endif
-        let guest = Double(guestMib) / 1024
+        let guest = Double(WindowsQuickSetup.recommendedMemoryMib(physicalMemory: ProcessInfo.processInfo.physicalMemory, availableMemory: WindowsQuickSetup.currentAvailableMemory())) / 1024
         return String(format: NSLocalizedString("Available to WinPad: %.1f GB of %.0f GB. Windows will get %.0f GB.", comment: "WindowsQuickSetupView"), available, physical, guest)
     }
 

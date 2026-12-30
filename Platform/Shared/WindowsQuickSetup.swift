@@ -35,14 +35,6 @@ enum WindowsQuickSetup {
     /// works because the guest tools' unattend file skips the 4 GB check, and a
     /// guest that fits is better than one iPadOS kills partway through boot.
     static let fallbackMemoryMib = 2048
-    /// Most guest RAM on iPad, keeping all of it below the 4 GB guest address.
-    ///
-    /// The virt board's RAM starts at 1 GB. With more than 3 GB, the firmware moves
-    /// itself above 4 GB at boot, and on iPad it then crashes about 50 ms in
-    /// ("Synchronous Exception at 0x3FEEABD8", the relocated address without its top
-    /// bits). The same firmware with 8 GB boots on Linux and macOS hosts, and WinPad VMs
-    /// with 2 GB reached the firmware on iPad, so keep the guest within 3 GB there.
-    static let maximumMemoryMibOnIPad = 3072
     /// JIT cache for the guest on iOS; see `tune(_:)`.
     static let jitCacheSizeMib = 256
     /// Free space needed before setup: the sparse disk grows to about 25 GB after install.
@@ -147,7 +139,6 @@ enum WindowsQuickSetup {
         if config.system.jitCacheSize == 0 {
             config.system.jitCacheSize = jitCacheSizeMib
         }
-        config.system.memorySize = min(config.system.memorySize, maximumMemoryMibOnIPad)
         #endif
         config.qemu.hasDebugLog = true
     }
@@ -181,10 +172,6 @@ enum WindowsQuickSetup {
         #if os(iOS) || os(visionOS)
         if config.system.jitCacheSize == 0 || config.system.jitCacheSize > jitCacheSizeMib {
             config.system.jitCacheSize = jitCacheSizeMib
-            changed = true
-        }
-        if config.system.memorySize > maximumMemoryMibOnIPad {
-            config.system.memorySize = maximumMemoryMibOnIPad
             changed = true
         }
         if let display = config.displays.first, display.hardware.rawValue.hasSuffix("-gl") {
