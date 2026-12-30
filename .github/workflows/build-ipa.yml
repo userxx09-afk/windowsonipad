@@ -69,9 +69,9 @@ jobs:
             brew install llvm spirv-llvm-translator spirv-tools libxcb libxrandr
             pip3 install --break-system-packages --user six pyparsing pyyaml setuptools distlib mako
             rm -f /usr/local/lib/pkgconfig/*.pc
-            # Xcode 26+ ships the Metal compiler separately; ANGLE's shaders need it.
-            xcodebuild -downloadComponent MetalToolchain
           fi
+          # Xcode 26+ ships the Metal compiler separately; ANGLE's and the app's shaders need it.
+          xcodebuild -downloadComponent MetalToolchain
 
       - name: Build QEMU dependencies
         if: steps.cache-sysroot.outputs.cache-hit != 'true' || github.event.inputs.rebuild_sysroot == 'true'
