@@ -547,6 +547,9 @@ extension UTMQemuVirtualMachine {
     /// While the VM runs, a copy of the log is kept as WinPad-debug.log at the top of the
     /// app's folder in the Files app, so it can be shared without stopping the VM.
     private func startGuestProbe(monitor: QEMUMonitor, logging: QEMULogging?, debugLogURL: URL?) {
+        // Names the build that ran, so a log shows which WinPad.ipa was installed.
+        let build = Bundle.main.object(forInfoDictionaryKey: "WinPadBuild") as? String ?? "unknown"
+        logging?.writeLine("WinPad build \(build)")
         Task.detached { [weak monitor, weak logging] in
             let shareURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
                 .appendingPathComponent("WinPad-debug.log")

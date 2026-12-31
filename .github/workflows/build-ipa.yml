@@ -123,6 +123,8 @@ jobs:
 
       - name: Package unsigned IPA
         run: |
+          # The app writes this build ID into the VM's debug log.
+          /usr/libexec/PlistBuddy -c "Add :WinPadBuild string ${GITHUB_SHA::7}" WinPad.xcarchive/Products/Applications/*.app/Info.plist
           mkdir -p dist pkg
           ./scripts/package.sh ipa WinPad.xcarchive pkg
           cp pkg/*.ipa dist/WinPad-${{ github.run_number }}.ipa
