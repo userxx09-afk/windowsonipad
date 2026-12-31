@@ -7235,3 +7235,32 @@ index ce158c3512..f4dcd2a471 100644
 2.54.0 (Apple Git-157)
 
 
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WinPad <315176157+userxx09-afk@users.noreply.github.com>
+Subject: [PATCH] tpm_crb: accept 8-byte register writes
+
+The ArmVirtQemu firmware writes the CRB response size and address with
+one 8-byte store (offset 0x68). With max_access_size 4 the access is
+rejected, and under TCG the guest takes a synchronous external abort in
+PEI ("Synchronous Exception at 0x...FEEABD8"), so a Windows VM with a
+TPM never gets past the firmware. Accept 8-byte accesses and let the
+memory core split them into the 4-byte writes the device handles.
+---
+diff --git a/hw/tpm/tpm_crb_common.c b/hw/tpm/tpm_crb_common.c
+index 0f95583..e511905 100644
+--- a/hw/tpm/tpm_crb_common.c
++++ b/hw/tpm/tpm_crb_common.c
+@@ -127,6 +127,10 @@ const MemoryRegionOps tpm_crb_memory_ops = {
+     .write = tpm_crb_mmio_write,
+     .endianness = DEVICE_LITTLE_ENDIAN,
+     .valid = {
++        .min_access_size = 1,
++        .max_access_size = 8,
++    },
++    .impl = {
+         .min_access_size = 1,
+         .max_access_size = 4,
+     },
+-- 
+2.54.0
