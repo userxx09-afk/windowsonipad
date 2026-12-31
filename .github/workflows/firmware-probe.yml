@@ -4,17 +4,28 @@ on:
     branches: [claude/firmware-probe]
 jobs:
   probe:
-    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            xcode: /Applications/Xcode_26.6.app
+          - runner: xcode-27
+            xcode: /Applications/Xcode_27.3_Release_Candidate.app
+    runs-on: ${{ matrix.runner }}
     steps:
-      - name: Build UTM's QEMU 10 for an arm64 host
+      - name: Build UTM's QEMU 10 with Apple clang
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q ninja-build libglib2.0-dev libpixman-1-dev python3-venv flex bison
+          sudo xcode-select -s "${{ matrix.xcode }}"
+          clang --version | head -1
+          brew install ninja meson pkg-config glib pixman
           curl -sSL -o q.tar.xz https://github.com/utmapp/qemu/releases/download/v10.0.12-utm/qemu-10.0.12-utm.tar.xz
           tar -xJf q.tar.xz
           cd qemu-10.0.12-utm
-          ./configure --target-list=aarch64-softmmu --disable-werror --disable-docs --disable-spice --disable-gtk --disable-sdl --disable-opengl >/dev/null
-          make -j$(nproc) qemu-system-aarch64 >/dev/null
+          ./configure --target-list=aarch64-softmmu --disable-werror --disable-docs --disable-cocoa --disable-sdl --disable-gtk --disable-opengl --disable-spice >/dev/null
+          make -j$(sysctl -n hw.ncpu) qemu-system-aarch64 >/dev/null
           ./build/qemu-system-aarch64 --version
+          sysctl -a | grep -E "hw.optional.arm.FEAT_(LSE|LSE2|AES|PMULL|BTI):"
       - name: Get WinPad firmware
         run: |
           curl -sSL -o WinPad.ipa https://github.com/userxx09-afk/windowsonipad/releases/download/latest/WinPad.ipa
@@ -26,15 +37,16 @@ jobs:
         run: |
           Q=qemu-10.0.12-utm/build/qemu-system-aarch64
           run() {
-            tag=$1; mem=$2; accel=$3
+            tag=$1; cpu=$2; accel=$3
             cp vars.fd v-$tag.fd
-            ($Q -nodefaults -display none -device virtio-ramfb -cpu cortex-a76 -smp cpus=6,sockets=1,cores=6,threads=1 \
+            $Q -nodefaults -display none -device virtio-ramfb -cpu $cpu -smp cpus=6,sockets=1,cores=6,threads=1 \
               -machine virt,virtualization=on,gic-version=3 -accel $accel \
               -drive if=pflash,format=raw,unit=0,file=code.fd,readonly=on -drive if=pflash,format=raw,unit=1,file=v-$tag.fd \
-              -m $mem -serial file:serial-$tag.log </dev/null & echo $! > pid-$tag)
+              -m 3072 -serial file:serial-$tag.log </dev/null &
+            echo $! > pid-$tag
           }
-          run m8g-splitwx 8192 tcg,tb-size=256,split-wx=on
-          run m3g-splitwx 3072 tcg,tb-size=256,split-wx=on
-          run m8g-plain 8192 tcg,tb-size=256
-          sleep 180
-          for t in m8g-splitwx m3g-splitwx m8g-plain; do kill $(cat pid-$t) 2>/dev/null; echo "===== $t"; tr -d '\033' < serial-$t.log | tail -c 300; echo; grep -a -o "Exception at 0x[0-9A-Fa-f]*" serial-$t.log | head -3; done
+          run a76-splitwx cortex-a76 tcg,tb-size=256,split-wx=on
+          run a72-splitwx cortex-a72 tcg,tb-size=768,split-wx=on
+          run a76-plain cortex-a76 tcg,tb-size=256
+          sleep 240
+          for t in a76-splitwx a72-splitwx a76-plain; do kill $(cat pid-$t) 2>/dev/null; echo "===== $t"; tr -d '\033' < serial-$t.log | tail -c 200; echo; grep -a -o "Exception at 0x[0-9A-Fa-f]*" serial-$t.log | head -3; done
