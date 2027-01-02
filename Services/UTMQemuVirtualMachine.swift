@@ -508,6 +508,13 @@ extension UTMQemuVirtualMachine {
         if hasDebugLog {
             startGuestProbe(monitor: monitor, logging: system.logging, debugLogURL: await config.qemu.debugLogURL)
         }
+        if await WindowsQuickSetup.isWindowsVM(config) {
+            let drives = await config.drives
+            startSetupKeypress(monitor: monitor,
+                               logging: system.logging,
+                               installerDriveID: drives.first(where: { $0.imageType == .cd && $0.imageURL != nil })?.id,
+                               systemDiskURL: drives.first(where: { $0.imageType == .disk })?.imageURL)
+        }
         #endif
         
         // delete saved suspend state
@@ -542,8 +549,8 @@ extension UTMQemuVirtualMachine {
     }
     
     #if os(iOS) || os(visionOS)
-    /// Writes the guest's JIT statistics and vCPU registers to the debug log for the first
-    /// ten minutes, so a VM that never draws its display shows whether its CPUs are running.
+    /// Writes the guest's JIT statistics to the debug log for the first ten minutes, so a VM
+    /// that never draws its display shows whether its CPUs are running.
     /// While the VM runs, a copy of the log is kept as WinPad-debug.log at the top of the
     /// app's folder in the Files app, so it can be shared without stopping the VM.
     private func startGuestProbe(monitor: QEMUMonitor, logging: QEMULogging?, debugLogURL: URL?) {
@@ -560,7 +567,7 @@ extension UTMQemuVirtualMachine {
                     return
                 }
                 if round < 10 {
-                    for command in ["info jit", "info registers -a"] {
+                    for command in ["info jit"] {
                         let output: String = await withCheckedContinuation { continuation in
                             monitor.qmpHmpCommand(command) { result, error in
                                 continuation.resume(returning: result ?? error?.localizedDescription ?? "")
@@ -574,6 +581,60 @@ extension UTMQemuVirtualMachine {
                     try? FileManager.default.copyItem(at: debugLogURL, to: shareURL)
                 }
                 round += 1
+            }
+        }
+    }
+    #endif
+
+    #if os(iOS) || os(visionOS)
+    /// Answers the Windows installer's "Press any key to boot from CD or DVD" prompt, so a
+    /// Windows VM goes from launch into Setup with no key presses.
+    ///
+    /// Presses the Down arrow, which does nothing in the firmware or in Setup, every half
+    /// second until the installer starts loading Windows from the ISO (over 64 MB read from
+    /// it), or for 20 minutes. It only runs while the system disk is nearly empty, so once
+    /// Setup has copied Windows to the disk, its reboots time out on the prompt and boot
+    /// from the disk instead of starting Setup again. The ISO's loader only boots from the
+    /// CD's own boot image, so a startup script in the UEFI shell can't skip the prompt.
+    private func startSetupKeypress(monitor: QEMUMonitor, logging: QEMULogging?, installerDriveID: String?, systemDiskURL: URL?) {
+        guard let installerDriveID else {
+            return
+        }
+        if let systemDiskURL,
+           let allocated = try? systemDiskURL.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize,
+           allocated > 1 << 30 {
+            logging?.writeLine("WinPad: Windows is on the system disk, not answering the installer prompt")
+            return
+        }
+        logging?.writeLine("WinPad: answering the installer's boot prompt")
+        Task.detached { [weak monitor, weak logging] in
+            func hmp(_ command: String) async -> String? {
+                await withCheckedContinuation { continuation in
+                    guard let monitor, monitor.isConnected else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    monitor.qmpHmpCommand(command) { result, _ in
+                        continuation.resume(returning: result ?? "")
+                    }
+                }
+            }
+            let installerBytesForSetup: Int64 = 64 << 20
+            for tick in 0..<(20 * 60 * 2) {
+                guard await hmp("sendkey down") != nil else {
+                    return
+                }
+                if tick % 10 == 0, let stats = await hmp("info blockstats") {
+                    let line = stats.split(separator: "\n").first { $0.hasPrefix("drive\(installerDriveID):") }
+                    let bytes = line?.split(separator: " ")
+                        .first { $0.hasPrefix("rd_bytes=") }
+                        .flatMap { Int64($0.dropFirst("rd_bytes=".count)) } ?? 0
+                    if bytes > installerBytesForSetup {
+                        logging?.writeLine("WinPad: Windows Setup is loading from the ISO")
+                        return
+                    }
+                }
+                try? await Task.sleep(nanoseconds: NSEC_PER_SEC / 2)
             }
         }
     }

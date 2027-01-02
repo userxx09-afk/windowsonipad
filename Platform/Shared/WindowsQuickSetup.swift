@@ -174,6 +174,16 @@ enum WindowsQuickSetup {
             config.system.jitCacheSize = jitCacheSizeMib
             changed = true
         }
+        // A guest lowered below what Windows 11 asks for (for example by hand while
+        // troubleshooting) goes back to the recommended size when the iPad can afford it.
+        if config.system.memorySize < minimumMemoryMib {
+            let recommended = recommendedMemoryMib(physicalMemory: ProcessInfo.processInfo.physicalMemory,
+                                                   availableMemory: currentAvailableMemory())
+            if recommended > config.system.memorySize {
+                config.system.memorySize = recommended
+                changed = true
+            }
+        }
         if let display = config.displays.first, display.hardware.rawValue.hasSuffix("-gl") {
             config.displays[0].hardware = QEMUDisplayDevice_aarch64.virtio_ramfb
             changed = true
