@@ -42,4 +42,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+/// Implemented by QEMUKit but not in its public header; used for WinPad's boot diagnostics.
+@interface QEMUMonitor (WinPadDiagnostics)
+- (void)qmpHmpCommand:(NSString *)cmd completion:(void (^ _Nullable)(NSString * _Nullable, NSError * _Nullable))completion;
+@end
+
 NS_ASSUME_NONNULL_END

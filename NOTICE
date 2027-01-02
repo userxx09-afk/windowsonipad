@@ -1,0 +1,15 @@
+WinPad
+Copyright 2026 WinPad contributors
+
+This product is a modified version of UTM (https://github.com/utmapp/UTM),
+Copyright 2019-2026 osy and the UTM contributors, licensed under the
+Apache License, Version 2.0. UTM bundles QEMU and other components that are
+distributed under their own licenses (see the UTM repository and
+Documentation/Dependencies.md).
+
+Modifications by WinPad contributors: a one-tap Windows 11 on ARM setup flow
+for iPad (Platform/Shared/WindowsQuickSetup*.swift), the welcome screen entry
+point for it, and app naming.
+
+Windows is not included. Users must supply their own Windows installer and
+licence from Microsoft.

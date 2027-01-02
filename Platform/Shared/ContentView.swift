@@ -27,7 +27,7 @@ let productName = "UTM SE"
 #elseif WITH_REMOTE && !os(visionOS)
 let productName = "UTM Remote"
 #else
-let productName = "UTM"
+let productName = "WinPad"
 #endif
 
 struct ContentView: View {
@@ -44,7 +44,7 @@ struct ContentView: View {
         #if os(macOS) || os(visionOS)
         .frame(minWidth: 800, idealWidth: 1200, minHeight: 600, idealHeight: 800)
         #endif
-        .disabled(data.busy && !data.showNewVMSheet && !data.showSettingsModal)
+        .disabled(data.busy && !data.showNewVMSheet && !data.showWindowsQuickSetup && !data.showSettingsModal)
         .sheet(isPresented: $releaseHelper.isReleaseNotesShown, onDismiss: {
             releaseHelper.closeReleaseNotes()
             if #available(iOS 17, macOS 14, *) {
@@ -85,6 +85,9 @@ struct ContentView: View {
         .onAppear {
             Task {
                 await data.listRefresh()
+                #if os(iOS) || os(visionOS)
+                await prepareAndAutostartWindows()
+                #endif
                 await releaseHelper.fetchReleaseNotes()
                 if #available(iOS 17, macOS 14, *) {
                     if !releaseHelper.isReleaseNotesShown {
@@ -106,26 +109,16 @@ struct ContentView: View {
             IQKeyboardManager.shared.enable = true
             #endif
             #if WITH_JIT
-            if !Main.jitAvailable {
-                data.busyWorkAsync {
-                    let jitStreamerAttach = UserDefaults.standard.bool(forKey: "JitStreamerAttach")
-                    if jitStreamerAttach {
-                        try await data.jitStreamerAttach()
-                        return
-                    }
-
-                    #if canImport(AltKit)
-                    if await data.isAltServerCompatible {
-                        try await data.startAltJIT()
-                        return
-                    }
-                    #endif
-
-                    // ignore error when we are running on a HV only build
-                    if !UTMCapabilities.current.contains(.hasHypervisorSupport) {
-                        throw NSLocalizedString("Your version of iOS does not support running VMs while unmodified. You must either run UTM while jailbroken or with a remote debugger attached. See https://getutm.app/install/ for more details.", comment: "ContentView")
+            if !Main.jitAvailable, WindowsQuickSetup.shouldHandOffToStikDebug(), let url = WindowsQuickSetup.stikDebugJITURL {
+                // one tap: StikDebug relaunches WinPad with JIT, and WinPad then starts Windows
+                WindowsQuickSetup.recordStikDebugHandOff()
+                openURL(url) { accepted in
+                    if !accepted {
+                        reportJitUnavailable()
                     }
                 }
+            } else if !Main.jitAvailable {
+                reportJitUnavailable()
             }
             #endif
             #endif
@@ -142,6 +135,58 @@ struct ContentView: View {
         }
         #endif
     }
+
+    #if WITH_JIT && (os(iOS) || os(visionOS))
+    private func reportJitUnavailable() {
+        data.busyWorkAsync {
+            let jitStreamerAttach = UserDefaults.standard.bool(forKey: "JitStreamerAttach")
+            if jitStreamerAttach {
+                try await data.jitStreamerAttach()
+                return
+            }
+
+            #if canImport(AltKit)
+            if await data.isAltServerCompatible {
+                try await data.startAltJIT()
+                return
+            }
+            #endif
+
+            // ignore error when we are running on a HV only build
+            if !UTMCapabilities.current.contains(.hasHypervisorSupport) {
+                throw NSLocalizedString("Fast mode (JIT) is off, so Windows can't run. Close WinPad completely, then launch it from StikDebug with LocalDevVPN turned on. iPadOS only allows JIT for apps started that way.", comment: "ContentView")
+            }
+        }
+    }
+    #endif
+
+    #if os(iOS) || os(visionOS)
+    /// Updates Windows VMs made by older WinPad builds, then starts Windows if JIT is on.
+    private func prepareAndAutostartWindows() async {
+        let windowsVMs = data.virtualMachines.filter { vm in
+            (vm.config as? UTMQemuConfiguration).map { WindowsQuickSetup.isWindowsVM($0) } ?? false
+        }
+        for vm in windowsVMs {
+            if let config = vm.config as? UTMQemuConfiguration, WindowsQuickSetup.repair(config) {
+                do {
+                    try await data.save(vm: vm)
+                    logger.info("WinPad: updated \(config.information.name) to the current iPad settings")
+                } catch {
+                    logger.error("WinPad: could not update \(config.information.name): \(error.localizedDescription)")
+                }
+            }
+        }
+        #if WITH_JIT
+        guard Main.jitAvailable else {
+            return
+        }
+        #endif
+        guard WindowsQuickSetup.isAutostartEnabled, windowsVMs.count == 1, let vm = windowsVMs.first, vm.isStopped, !data.busy else {
+            return
+        }
+        data.run(vm: vm)
+    }
+    #endif
     
     private func handleURL(url: URL) {
         if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),

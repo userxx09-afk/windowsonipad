@@ -169,6 +169,8 @@ private struct VMListModifier: ViewModifier {
         .sheet(isPresented: $sheetPresented) {
             if data.showNewVMSheet {
                 VMWizardView()
+            } else if data.showWindowsQuickSetup {
+                WindowsQuickSetupView()
             } else if settingsPresented {
                 #if !WITH_REMOTE
                 UTMSettingsView()
@@ -183,12 +185,22 @@ private struct VMListModifier: ViewModifier {
             if newValue {
                 settingsPresented = false
                 donatePresented = false
+                data.showWindowsQuickSetup = false
+                sheetPresented = true
+            }
+        }
+        .onChange(of: data.showWindowsQuickSetup) { newValue in
+            if newValue {
+                settingsPresented = false
+                donatePresented = false
+                data.showNewVMSheet = false
                 sheetPresented = true
             }
         }
         .onChange(of: settingsPresented) { newValue in
             if newValue {
                 data.showNewVMSheet = false
+                data.showWindowsQuickSetup = false
                 donatePresented = false
                 sheetPresented = true
             }
@@ -196,6 +208,7 @@ private struct VMListModifier: ViewModifier {
         .onChange(of: donatePresented) { newValue in
             if newValue {
                 data.showNewVMSheet = false
+                data.showWindowsQuickSetup = false
                 settingsPresented = false
                 sheetPresented = true
             }
@@ -205,6 +218,7 @@ private struct VMListModifier: ViewModifier {
                 settingsPresented = false
                 donatePresented = false
                 data.showNewVMSheet = false
+                data.showWindowsQuickSetup = false
             }
         }
         .onReceive(NSNotification.OpenVirtualMachine) { _ in
@@ -213,6 +227,9 @@ private struct VMListModifier: ViewModifier {
         #else
         .sheet(isPresented: $data.showNewVMSheet) {
             VMWizardView()
+        }
+        .sheet(isPresented: $data.showWindowsQuickSetup) {
+            WindowsQuickSetupView()
         }
         #if !os(macOS) && !WITH_REMOTE
         .sheet(isPresented: $donatePresented) {

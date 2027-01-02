@@ -78,8 +78,18 @@ class UTMSWTPM: UTMProcess {
         }
         let dataBookmark = try dataUrl.bookmarkData()
         let (success, _, _) = await accessData(withBookmark: dataBookmark, securityScoped: false)
-        guard success else {
+        if !success {
+            #if os(iOS) || os(visionOS)
+            // WinPad: on iOS swtpm runs in this process, so the bookmark only re-grants access
+            // the app already has to its own container. Resolving it fails intermittently on
+            // iPadOS 27 ("Cannot access TPM data"); carry on when the file is there.
+            guard fm.isWritableFile(atPath: dataUrl.path) else {
+                throw UTMSWTPMError.cannotAccessTpmData
+            }
+            logger.debug("SWTPM: bookmark access failed, using the TPM data file directly")
+            #else
             throw UTMSWTPMError.cannotAccessTpmData
+            #endif
         }
         clearArgv()
         pushArgv("--ctrl")

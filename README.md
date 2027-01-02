@@ -1,3 +1,7 @@
+> **This is WinPad**, a fork of UTM that runs Windows 11 on ARM locally on iPad
+> with one tap. See [WINPAD.md](WINPAD.md) for setup, and [NOTICE](NOTICE) for
+> credits. The original UTM README follows.
+
 #  UTM
 [![Build](https://github.com/utmapp/UTM/actions/workflows/build.yml/badge.svg?branch=main&event=push)][1]
 [![Mac App Store](https://img.shields.io/badge/Mac_App_Store-UTM-0D96F6?logo=appstore&logoColor=white)](https://apps.apple.com/us/app/utm-virtual-machines/id1538878817)

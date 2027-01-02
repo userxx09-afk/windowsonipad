@@ -75,6 +75,9 @@ enum AlertItem: Identifiable {
     
     /// View: show new VM wizard
     @Published var showNewVMSheet: Bool
+
+    /// WinPad: show the one-tap Windows 11 setup sheet. Shares the list's single sheet with the wizard.
+    @Published var showWindowsQuickSetup: Bool = false
     
     /// View: show an alert message
     @Published var alertItem: AlertItem?

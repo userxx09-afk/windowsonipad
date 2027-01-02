@@ -31,6 +31,9 @@ fileprivate struct VMPlaceholderViewOld: View {
         VStack {
             Title()
             HStack {
+                WindowsRow()
+            }
+            HStack {
                 FirstRow()
             }
             HStack {
@@ -48,6 +51,11 @@ fileprivate struct VMPlaceholderViewNew: View {
         VStack {
             Title()
             Grid {
+                GridRow {
+                    WindowsRow()
+                        .gridCellColumns(2)
+                        .gridCellUnsizedAxes(.horizontal)
+                }
                 GridRow {
                     FirstRow()
                 }
@@ -71,7 +79,20 @@ fileprivate struct VMPlaceholderViewNew: View {
 fileprivate struct Title: View {
     var body: some View {
         HStack {
-            Text("Welcome to UTM").font(.title)
+            Text("Welcome to \(productName)").font(.title)
+        }
+    }
+}
+
+/// The main action of this app: one tap from an ISO to a running Windows installer.
+/// Presented through the VM list's single sheet (like the wizard): a second sheet hosted
+/// here, with its own file picker, crashed on iPadOS 27 when choosing the ISO.
+fileprivate struct WindowsRow: View {
+    @EnvironmentObject private var data: UTMData
+
+    var body: some View {
+        TileButton(Label(String.setupWindows, systemImage: "pc"), width: nil, height: 80, compact: true) {
+            data.showWindowsQuickSetup = true
         }
     }
 }
@@ -103,6 +124,7 @@ fileprivate struct SecondRow: View {
 }
 
 fileprivate extension String {
+    static let setupWindows = NSLocalizedString("Set up Windows 11", comment: "Welcome view")
     static let create = NSLocalizedString("Create a New Virtual Machine", comment: "Welcome view")
     static let open = NSLocalizedString("Open Existing Virtual Machine", comment: "Welcome view")
     static let guide = NSLocalizedString("User Guide", comment: "Welcome view")

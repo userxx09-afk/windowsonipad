@@ -1046,8 +1046,14 @@
 		CEF0305E26A2AFDF00667B63 /* VMWizardState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF0305526A2AFDD00667B63 /* VMWizardState.swift */; };
 		CEF0305F26A2AFDF00667B63 /* VMWizardState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF0305526A2AFDD00667B63 /* VMWizardState.swift */; };
 		CEF0306026A2AFDF00667B63 /* VMWizardState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF0305526A2AFDD00667B63 /* VMWizardState.swift */; };
+		A56BB8546B095C60D8073FA0 /* WindowsQuickSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE02BBF763983A4DDD0BE7EF /* WindowsQuickSetup.swift */; };
+		14B9ACF185F36C8D0719F3CA /* WindowsQuickSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62DC787C2AF6AC1384E1B193 /* WindowsQuickSetupView.swift */; };
 		CEF0306126A2AFDF00667B63 /* VMWizardOSWindowsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF0305626A2AFDD00667B63 /* VMWizardOSWindowsView.swift */; };
+		42F27CFC13380968C788953B /* WindowsQuickSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE02BBF763983A4DDD0BE7EF /* WindowsQuickSetup.swift */; };
+		F4DCC9A5FC7987F722E0E996 /* WindowsQuickSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62DC787C2AF6AC1384E1B193 /* WindowsQuickSetupView.swift */; };
 		CEF0306226A2AFDF00667B63 /* VMWizardOSWindowsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF0305626A2AFDD00667B63 /* VMWizardOSWindowsView.swift */; };
+		EBB93EA4AEDC851A3186B1CC /* WindowsQuickSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE02BBF763983A4DDD0BE7EF /* WindowsQuickSetup.swift */; };
+		54CB8CAB1FDB5BBA3F328842 /* WindowsQuickSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62DC787C2AF6AC1384E1B193 /* WindowsQuickSetupView.swift */; };
 		CEF0306326A2AFDF00667B63 /* VMWizardOSWindowsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF0305626A2AFDD00667B63 /* VMWizardOSWindowsView.swift */; };
 		CEF0306426A2AFDF00667B63 /* VMWizardOSLinuxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF0305726A2AFDE00667B63 /* VMWizardOSLinuxView.swift */; };
 		CEF0306526A2AFDF00667B63 /* VMWizardOSLinuxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF0305726A2AFDE00667B63 /* VMWizardOSLinuxView.swift */; };
@@ -1093,6 +1099,8 @@
 		CEF7F5A82AEEDCC400E34952 /* UTMConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 848A98C3286F332D006F0550 /* UTMConfiguration.swift */; };
 		CEF7F5A92AEEDCC400E34952 /* UTMConfigurationInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 841619A9284315F9000034B2 /* UTMConfigurationInfo.swift */; };
 		CEF7F5AA2AEEDCC400E34952 /* VMConfigDisplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2D953724AD4F980059923A /* VMConfigDisplayView.swift */; };
+		E93516DC9B0D1DD38D8E1690 /* WindowsQuickSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE02BBF763983A4DDD0BE7EF /* WindowsQuickSetup.swift */; };
+		5BF6A3A2EC9CAD880EF1CA8D /* WindowsQuickSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62DC787C2AF6AC1384E1B193 /* WindowsQuickSetupView.swift */; };
 		CEF7F5AB2AEEDCC400E34952 /* VMWizardOSWindowsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF0305626A2AFDD00667B63 /* VMWizardOSWindowsView.swift */; };
 		CEF7F5AC2AEEDCC400E34952 /* UTMDownloadTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83A004B826A8CC95001AC09E /* UTMDownloadTask.swift */; };
 		CEF7F5AD2AEEDCC400E34952 /* UTMApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 841E58D02893AF5400137A20 /* UTMApp.swift */; platformFilter = ios; };
@@ -1387,6 +1395,7 @@
 		E9FE4DF8A13047E79F53D4E9 /* VMConfirmActionModifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21DE3BB522474E04BA2FB470 /* VMConfirmActionModifierTests.swift */; };
 		A170028C6B5443A8A43343BF /* VMDetailsViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 765EA3B03B7248EF835145D2 /* VMDetailsViewTests.swift */; };
 		2E00F8A08521488F946C9B44 /* VMNameFieldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 981EC5BCC36C4B9AA1A6DC82 /* VMNameFieldTests.swift */; };
+		6B8611CCE745FFCA2D545857 /* WindowsQuickSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9543C867CDB011C2FCA493E3 /* WindowsQuickSetupTests.swift */; };
 		D9942A0FC95140A289AD11C2 /* VMWizardStartViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2139625EE1DC407E833C3F1D /* VMWizardStartViewTests.swift */; };
 		6A2D5E70817DC6C9DA00002C /* VMWizardHardwareViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58766F8E08A04EB1DE631232 /* VMWizardHardwareViewTests.swift */; };
 		A9E063512C2748E5976BED2C /* UTMAccessibilityID.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAEDBED3E5F74148807C75F9 /* UTMAccessibilityID.swift */; };
@@ -1426,6 +1435,7 @@
 		E1CF6294830952469AEE1432 /* VMConfirmActionModifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21DE3BB522474E04BA2FB470 /* VMConfirmActionModifierTests.swift */; };
 		CEEEA7407B255A80867D14E1 /* VMDetailsViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 765EA3B03B7248EF835145D2 /* VMDetailsViewTests.swift */; };
 		ACAF43C92ACD532580C95D0A /* VMNameFieldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 981EC5BCC36C4B9AA1A6DC82 /* VMNameFieldTests.swift */; };
+		457C762123A9BA6FAEC91CDD /* WindowsQuickSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9543C867CDB011C2FCA493E3 /* WindowsQuickSetupTests.swift */; };
 		2BDF24345F9C5481857EDBCF /* VMWizardStartViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2139625EE1DC407E833C3F1D /* VMWizardStartViewTests.swift */; };
 		9E21EF2B3055C660DFF8D426 /* VMWizardHardwareViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58766F8E08A04EB1DE631232 /* VMWizardHardwareViewTests.swift */; };
 		80A299D8FDBA54CABA06798F /* x86_64-pc-ide-disk.argv in Resources */ = {isa = PBXBuildFile; fileRef = 6DB2BC2EEE4648FEBFBE0094 /* x86_64-pc-ide-disk.argv */; };
@@ -2413,6 +2423,8 @@
 		CEF0304D26A2AFBE00667B63 /* Spinner.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Spinner.swift; sourceTree = "<group>"; };
 		CEF0305426A2AFDD00667B63 /* VMWizardOSOtherView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VMWizardOSOtherView.swift; sourceTree = "<group>"; };
 		CEF0305526A2AFDD00667B63 /* VMWizardState.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VMWizardState.swift; sourceTree = "<group>"; };
+		BE02BBF763983A4DDD0BE7EF /* WindowsQuickSetup.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WindowsQuickSetup.swift; sourceTree = "<group>"; };
+		62DC787C2AF6AC1384E1B193 /* WindowsQuickSetupView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WindowsQuickSetupView.swift; sourceTree = "<group>"; };
 		CEF0305626A2AFDD00667B63 /* VMWizardOSWindowsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VMWizardOSWindowsView.swift; sourceTree = "<group>"; };
 		CEF0305726A2AFDE00667B63 /* VMWizardOSLinuxView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VMWizardOSLinuxView.swift; sourceTree = "<group>"; };
 		CEF0305826A2AFDE00667B63 /* VMWizardOSMacView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VMWizardOSMacView.swift; sourceTree = "<group>"; };
@@ -2506,6 +2518,7 @@
 		21DE3BB522474E04BA2FB470 /* VMConfirmActionModifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VMConfirmActionModifierTests.swift; sourceTree = "<group>"; };
 		765EA3B03B7248EF835145D2 /* VMDetailsViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VMDetailsViewTests.swift; sourceTree = "<group>"; };
 		981EC5BCC36C4B9AA1A6DC82 /* VMNameFieldTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VMNameFieldTests.swift; sourceTree = "<group>"; };
+		9543C867CDB011C2FCA493E3 /* WindowsQuickSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowsQuickSetupTests.swift; sourceTree = "<group>"; };
 		2139625EE1DC407E833C3F1D /* VMWizardStartViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VMWizardStartViewTests.swift; sourceTree = "<group>"; };
 		58766F8E08A04EB1DE631232 /* VMWizardHardwareViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VMWizardHardwareViewTests.swift; sourceTree = "<group>"; };
 		BAEDBED3E5F74148807C75F9 /* UTMAccessibilityID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UTMAccessibilityID.swift; sourceTree = "<group>"; };
@@ -3580,6 +3593,8 @@
 				CEF0305426A2AFDD00667B63 /* VMWizardOSOtherView.swift */,
 				CEF0305A26A2AFDE00667B63 /* VMWizardOSView.swift */,
 				CEF0305626A2AFDD00667B63 /* VMWizardOSWindowsView.swift */,
+				62DC787C2AF6AC1384E1B193 /* WindowsQuickSetupView.swift */,
+				BE02BBF763983A4DDD0BE7EF /* WindowsQuickSetup.swift */,
 				CEBE820626A4C74E007AAB12 /* VMWizardSharingView.swift */,
 				CEF0305926A2AFDE00667B63 /* VMWizardStartView.swift */,
 				CEF469EE2BD2D165005A0B68 /* VMWizardStartViewTCI.swift */,
@@ -3751,6 +3766,7 @@
 				765EA3B03B7248EF835145D2 /* VMDetailsViewTests.swift */,
 				981EC5BCC36C4B9AA1A6DC82 /* VMNameFieldTests.swift */,
 				2139625EE1DC407E833C3F1D /* VMWizardStartViewTests.swift */,
+				9543C867CDB011C2FCA493E3 /* WindowsQuickSetupTests.swift */,
 				58766F8E08A04EB1DE631232 /* VMWizardHardwareViewTests.swift */,
 			);
 			path = Views;
@@ -4597,6 +4613,7 @@
 				A170028C6B5443A8A43343BF /* VMDetailsViewTests.swift in Sources */,
 				2E00F8A08521488F946C9B44 /* VMNameFieldTests.swift in Sources */,
 				D9942A0FC95140A289AD11C2 /* VMWizardStartViewTests.swift in Sources */,
+				6B8611CCE745FFCA2D545857 /* WindowsQuickSetupTests.swift in Sources */,
 				6A2D5E70817DC6C9DA00002C /* VMWizardHardwareViewTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -4667,6 +4684,8 @@
 				841619AA284315F9000034B2 /* UTMConfigurationInfo.swift in Sources */,
 				CE2D955724AD4F980059923A /* VMConfigDisplayView.swift in Sources */,
 				CEF0306126A2AFDF00667B63 /* VMWizardOSWindowsView.swift in Sources */,
+				14B9ACF185F36C8D0719F3CA /* WindowsQuickSetupView.swift in Sources */,
+				A56BB8546B095C60D8073FA0 /* WindowsQuickSetup.swift in Sources */,
 				83A004B926A8CC95001AC09E /* UTMDownloadTask.swift in Sources */,
 				841E58D52893D01A00137A20 /* UTMApp.swift in Sources */,
 				85EC516427CC8D0F004A51DE /* VMConfigAdvancedNetworkView.swift in Sources */,
@@ -4909,6 +4928,8 @@
 				84B36D2727B704C200C22685 /* UTMDownloadVMTask.swift in Sources */,
 				CE2D955E24AD4F990059923A /* VMConfigSoundView.swift in Sources */,
 				CEF0306326A2AFDF00667B63 /* VMWizardOSWindowsView.swift in Sources */,
+				54CB8CAB1FDB5BBA3F328842 /* WindowsQuickSetupView.swift in Sources */,
+				EBB93EA4AEDC851A3186B1CC /* WindowsQuickSetup.swift in Sources */,
 				848D99C628670F650055C215 /* UTMQemuConfiguration+Arguments.swift in Sources */,
 				CE2D957624AD4F990059923A /* VMConfigInputView.swift in Sources */,
 				84F746B9276FF40900A20C87 /* VMDisplayAppleWindowController.swift in Sources */,
@@ -5139,6 +5160,8 @@
 				CEA45E7E263519B5002FA97D /* VMDrivesSettingsView.swift in Sources */,
 				CEBE820C26A4C8E0007AAB12 /* VMWizardSummaryView.swift in Sources */,
 				CEF0306226A2AFDF00667B63 /* VMWizardOSWindowsView.swift in Sources */,
+				F4DCC9A5FC7987F722E0E996 /* WindowsQuickSetupView.swift in Sources */,
+				42F27CFC13380968C788953B /* WindowsQuickSetup.swift in Sources */,
 				843BF83D2845494C0029D60D /* UTMQemuConfigurationSerial.swift in Sources */,
 				CEA45E86263519B5002FA97D /* VMConfigDriveCreateView.swift in Sources */,
 				84018684288A3B2E0050AC51 /* VMWindowView.swift in Sources */,
@@ -5286,6 +5309,8 @@
 				CEF7F5A92AEEDCC400E34952 /* UTMConfigurationInfo.swift in Sources */,
 				CEF7F5AA2AEEDCC400E34952 /* VMConfigDisplayView.swift in Sources */,
 				CEF7F5AB2AEEDCC400E34952 /* VMWizardOSWindowsView.swift in Sources */,
+				5BF6A3A2EC9CAD880EF1CA8D /* WindowsQuickSetupView.swift in Sources */,
+				E93516DC9B0D1DD38D8E1690 /* WindowsQuickSetup.swift in Sources */,
 				CEF7F5AC2AEEDCC400E34952 /* UTMDownloadTask.swift in Sources */,
 				CEF7F5AD2AEEDCC400E34952 /* UTMApp.swift in Sources */,
 				CEF7F5AE2AEEDCC400E34952 /* VMConfigAdvancedNetworkView.swift in Sources */,
@@ -5459,6 +5484,7 @@
 				CEEEA7407B255A80867D14E1 /* VMDetailsViewTests.swift in Sources */,
 				ACAF43C92ACD532580C95D0A /* VMNameFieldTests.swift in Sources */,
 				2BDF24345F9C5481857EDBCF /* VMWizardStartViewTests.swift in Sources */,
+				457C762123A9BA6FAEC91CDD /* WindowsQuickSetupTests.swift in Sources */,
 				9E21EF2B3055C660DFF8D426 /* VMWizardHardwareViewTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
